@@ -1,0 +1,56 @@
+name: Commercial Vehicle RWA CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  FOUNDRY_PROFILE: default
+
+jobs:
+  foundry-checks:
+    name: Format, Build, Size & Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Check Solidity formatting
+        run: forge fmt --check
+
+      - name: Build and verify EIP-170 contract sizes
+        run: forge build --sizes
+
+      - name: Run unit, integration, and fuzz tests
+        run: forge test -vvv --gas-report
+
+  static-analysis:
+    name: Slither Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Run Slither static analysis
+        uses: crytic/slither-action@v0.4.0
+        with:
+          node-version: 20
+          sarif: results.sarif
+          slither-args: --config-file slither.config.json
+          fail-on: high
